@@ -1,4 +1,4 @@
-// Keep Awake: stops the Mac from going to sleep for 30 minutes, an hour or until turned off.
+// Keep Awake: stops the Mac from going to sleep for 15 or 30 minutes, an hour or until turned off.
 // It holds a macOS power assertion (the same thing `caffeinate` does) and lets go of it when
 // the time is up, when it's turned off, or when the battery runs low.
 
@@ -17,6 +17,10 @@ enum KeepAwakePrefs {
         get { store.object(forKey: "stopOnLowBattery") as? Bool ?? true }
         set { store.set(newValue, forKey: "stopOnLowBattery") }
     }
+    static var showMenuBarIcon: Bool {
+        get { store.object(forKey: "showMenuBarIcon") as? Bool ?? true }
+        set { store.set(newValue, forKey: "showMenuBarIcon") }
+    }
     static var lowBatteryPercent: Int {
         get { store.object(forKey: "lowBatteryPercent") as? Int ?? 10 }
         set { store.set(newValue, forKey: "lowBatteryPercent") }
@@ -25,13 +29,14 @@ enum KeepAwakePrefs {
 
 /// How long to stay awake.
 enum AwakeLength: String, CaseIterable, Identifiable {
-    case thirtyMinutes, oneHour, untilTurnedOff
+    case fifteenMinutes, thirtyMinutes, oneHour, untilTurnedOff
 
     var id: String { rawValue }
 
     /// nil means until turned off.
     var seconds: TimeInterval? {
         switch self {
+        case .fifteenMinutes: return 15 * 60
         case .thirtyMinutes: return 30 * 60
         case .oneHour: return 60 * 60
         case .untilTurnedOff: return nil
@@ -40,14 +45,26 @@ enum AwakeLength: String, CaseIterable, Identifiable {
 
     var label: String {
         switch self {
+        case .fifteenMinutes: return "15 Minutes"
         case .thirtyMinutes: return "30 Minutes"
         case .oneHour: return "1 Hour"
         case .untilTurnedOff: return "Until Turned Off"
         }
     }
 
+    /// For the small menu under the mug: "15 min", "30 min", "1 hour".
+    var shortLabel: String {
+        switch self {
+        case .fifteenMinutes: return "15 min"
+        case .thirtyMinutes: return "30 min"
+        case .oneHour: return "1 hour"
+        case .untilTurnedOff: return "Until Turned Off"
+        }
+    }
+
     var menuTitle: String {
         switch self {
+        case .fifteenMinutes: return "Keep Awake for 15 Minutes"
         case .thirtyMinutes: return "Keep Awake for 30 Minutes"
         case .oneHour: return "Keep Awake for 1 Hour"
         case .untilTurnedOff: return "Keep Awake Until Turned Off"
@@ -69,6 +86,10 @@ final class KeepAwake: NSObject, ObservableObject {
             KeepAwakePrefs.keepDisplayOn = keepDisplayOn
             if isOn { holdAssertion() }
         }
+    }
+    /// The coffee mug in the menu bar.
+    @Published var showMenuBarIcon: Bool = KeepAwakePrefs.showMenuBarIcon {
+        didSet { KeepAwakePrefs.showMenuBarIcon = showMenuBarIcon }
     }
     @Published var stopOnLowBattery: Bool = KeepAwakePrefs.stopOnLowBattery {
         didSet { KeepAwakePrefs.stopOnLowBattery = stopOnLowBattery; checkBattery() }

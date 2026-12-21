@@ -37,6 +37,7 @@ struct KeepAwakeSettingsView: View {
             }
 
             Section {
+                Toggle("Show a coffee mug in the menu bar", isOn: $keepAwake.showMenuBarIcon)
                 Toggle("Keep the display on too", isOn: $keepAwake.keepDisplayOn)
                 Toggle("Turn off when the battery runs low", isOn: $keepAwake.stopOnLowBattery)
                 if keepAwake.stopOnLowBattery {
@@ -47,7 +48,7 @@ struct KeepAwakeSettingsView: View {
             } header: {
                 Text("Options")
             } footer: {
-                Text("With the display off, the screen still dims and locks as usual, but downloads, renders and other work keep running. Closing the lid of a laptop still puts it to sleep unless an external display is connected.")
+                Text("Click the mug to pick 15 minutes, 30 minutes, 1 hour or until turned off; it fills while your Mac is kept awake. With the display off, the screen still dims and locks as usual, but downloads, renders and other work keep running. Closing the lid of a laptop still puts it to sleep unless an external display is connected.")
             }
         }
         .formStyle(.grouped)

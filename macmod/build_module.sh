@@ -12,7 +12,7 @@ MODULE="KeepAwakeModule"       # Swift module name (unique per plug-in)
 PRINCIPAL="MMKeepAwakeTool"            # Objective-C name of the plug-in class in macmod/
 MIN_OS="14.0"
 BUILD="${BUILD_NUMBER:-0}"
-SOURCES=(KeepAwake.swift KeepAwakeSettingsView.swift macmod/*.swift)
+SOURCES=(KeepAwake.swift KeepAwakeSettingsView.swift MugMenuBarItem.swift macmod/*.swift)
 RESOURCES=()
 
 OUT=build/macmod
