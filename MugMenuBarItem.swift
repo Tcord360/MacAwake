@@ -13,6 +13,10 @@ final class MugMenuBarItem: NSObject {
     private var panel: MugPanel?
     private var clickMonitor: Any?
     private var keyMonitor: Any?
+    /// When a mouse-down outside the menu last closed it. The mug's own click can arrive as such a
+    /// mouse-down (on macOS 26 it can reach the click monitors before the mug), and its mouse-up
+    /// must then not open the menu again.
+    private var closedByClickAt: Date?
     private var observers: Set<AnyCancellable> = []
     /// True while the tool runs; the mug only shows then.
     private var active = false
@@ -59,7 +63,28 @@ final class MugMenuBarItem: NSObject {
     }
 
     @objc private func toggleMenu(_ sender: NSStatusBarButton) {
-        if panel != nil { closeMenu() } else { openMenu(under: sender) }
+        if panel != nil {
+            closeMenu()
+        } else if let closed = closedByClickAt, Date().timeIntervalSince(closed) < 0.5 {
+            // This click already closed the menu on its way down; leave it closed.
+            closedByClickAt = nil
+        } else {
+            openMenu(under: sender)
+        }
+    }
+
+    /// True when the mouse is on the mug in the menu bar.
+    private func mouseIsOnMug() -> Bool {
+        guard let button = statusItem?.button, let window = button.window else { return false }
+        let mug = window.convertToScreen(button.convert(button.bounds, to: nil))
+        return mug.insetBy(dx: -2, dy: -2).contains(NSEvent.mouseLocation)
+    }
+
+    /// A click outside the menu closes it, like a menu. A click on the mug is left to toggleMenu.
+    private func closeForClick() {
+        if mouseIsOnMug() { return }
+        closeMenu()
+        closedByClickAt = Date()
     }
 
     /// Opens the menu in a panel of its own, right under the mug. The panel doesn't activate
@@ -88,11 +113,12 @@ final class MugMenuBarItem: NSObject {
         panel.orderFrontRegardless()
         panel.makeKey()
         self.panel = panel
+        closedByClickAt = nil
         button.highlight(true)
 
         // Clicks in other apps close it, like a menu. Clicks on the mug go to toggleMenu instead.
         clickMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in
-            MainActor.assumeIsolated { self?.closeMenu() }
+            MainActor.assumeIsolated { self?.closeForClick() }
         }
         // Escape, or a click in another MacMod's window (not the menu, not the mug), closes it too.
         keyMonitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .leftMouseDown, .rightMouseDown]) { [weak self] event in
@@ -104,7 +130,7 @@ final class MugMenuBarItem: NSObject {
                     return nil
                 }
                 if event.window !== self.panel && event.window !== self.statusItem?.button?.window {
-                    self.closeMenu()
+                    self.closeForClick()
                 }
                 return event
             }
